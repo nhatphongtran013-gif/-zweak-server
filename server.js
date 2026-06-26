@@ -2,12 +2,11 @@ const express = require("express");
 const admin = require("firebase-admin");
 const cors = require("cors");
 
-// Init Firebase Admin từ biến môi trường (Render)
-const serviceAccount = JSON.parse(
-  Buffer.from(process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON, "base64").toString()
-);
-admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
-
+// Init Firebase Admin bằng service account lấy từ biến môi trường (Render)
+const serviceAccount = JSON.parse(process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON);
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
 const db = admin.firestore();
 const FieldValue = admin.firestore.FieldValue;
 const app = express();
@@ -40,7 +39,7 @@ async function writeLog(action, data) {
   await db.collection("logs").add({ action, ...data, time: FieldValue.serverTimestamp() });
 }
 
-// Middleware xác thực admin
+// Middleware xác thực admin (kiểm tra Firebase ID token + custom claim role=admin)
 async function requireAdmin(req, res, next) {
   const auth = req.headers.authorization;
   if (!auth || !auth.startsWith("Bearer ")) return res.status(401).json({ error: "Unauthorized" });
@@ -54,7 +53,7 @@ async function requireAdmin(req, res, next) {
   }
 }
 
-// Rate limit theo IP
+// Rate limit đơn giản theo IP
 async function checkRateLimit(ip, action, limit = 15, windowSec = 60) {
   const ref = db.collection("rate_limits").doc(`${ip}_${action}`);
   await db.runTransaction(async (tx) => {
