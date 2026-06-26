@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: zweak-key-server
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: GOOGLE_APPLICATION_CREDENTIALS_JSON
+        sync: false
+      - key: SUPER_ADMIN_UID
+        sync: false

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZWEAK KEY ADMIN</title>
+<style>
+:root{
+  --bg:#070912; --panel:#0d111e; --panel2:#10162a;
+  --cyan:#3df2ff; --purple:#b14dff; --green:#3dffb0; --red:#ff4d6d; --amber:#ffc23d;
+  --text:#d9e4ff; --muted:#6b7794; --border:#1c2440;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:radial-gradient(circle at 20% -10%,#1a1040 0%,var(--bg) 45%);
+  color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;
+}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 24px;border-bottom:1px solid var(--border);
+  background:rgba(13,17,30,.8);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10;
+}
+.logo{font-weight:800;letter-spacing:2px;font-size:18px;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.logo span{color:var(--muted);font-weight:400;font-size:12px;letter-spacing:1px}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+.iconbtn{
+  background:var(--panel2);border:1px solid var(--border);color:var(--text);
+  width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:16px;
+}
+.iconbtn:hover{border-color:var(--cyan)}
+.container{padding:24px;max-width:1300px;margin:0 auto}
+
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px}
+.stat{
+  background:linear-gradient(145deg,var(--panel),var(--panel2));
+  border:1px solid var(--border);border-radius:14px;padding:16px;position:relative;overflow:hidden;
+}
+.stat::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--accent)}
+.stat.total{--accent:var(--cyan)} .stat.active{--accent:var(--green)}
+.stat.expired{--accent:var(--amber)} .stat.banned{--accent:var(--red)} .stat.devices{--accent:var(--purple)}
+.stat .num{font-size:28px;font-weight:800;color:var(--accent)}
+.stat .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+
+.panel{
+  background:var(--panel);border:1px solid var(--border);border-radius:16px;
+  padding:20px;margin-bottom:20px;
+}
+.panel h2{font-size:14px;letter-spacing:1px;color:var(--cyan);text-transform:uppercase;margin-bottom:16px}
+
+.form-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:11px;color:var(--muted);text-transform:uppercase}
+select,input,button{
+  background:var(--panel2);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;border-radius:10px;font-size:14px;outline:none;
+}
+select:focus,input:focus{border-color:var(--cyan)}
+.btn{
+  background:linear-gradient(90deg,var(--cyan),var(--purple));color:#04060c;font-weight:700;
+  border:none;cursor:pointer;padding:10px 18px;letter-spacing:.5px;
+}
+.btn:hover{filter:brightness(1.1)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text);cursor:pointer}
+.btn-ghost:hover{border-color:var(--cyan)}
+.btn-danger{background:var(--red);color:#fff;border:none;cursor:pointer;padding:6px 10px;border-radius:8px;font-size:12px}
+.btn-mini{padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);padding:10px;border-bottom:1px solid var(--border);text-transform:uppercase;font-size:11px}
+td{padding:10px;border-bottom:1px solid var(--border)}
+tr:hover td{background:rgba(61,242,255,.03)}
+.badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.badge.active{background:rgba(61,255,176,.15);color:var(--green)}
+.badge.inactive{background:rgba(107,119,148,.15);color:var(--muted)}
+.badge.expired{background:rgba(255,194,61,.15);color:var(--amber)}
+.badge.banned{background:rgba(255,77,109,.15);color:var(--red)}
+.key-code{font-family:monospace;color:var(--cyan);cursor:pointer}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+
+.filters{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.filters input{flex:1;min-width:180px}
+
+.toast{
+  position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--cyan);
+  padding:12px 18px;border-radius:10px;color:var(--text);z-index:100;display:none;
+}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">ZWEAK <span>KEY SYSTEM / ADMIN</span></div>
+  <div class="topbar-actions">
+    <button class="iconbtn" id="themeBtn" title="Đổi giao diện">☾</button>
+    <button class="iconbtn" id="logoutBtn" title="Đăng xuất">⏻</button>
+  </div>
+</div>
+
+<div id="loginBox" class="container" style="max-width:400px;margin-top:80px">
+  <div class="panel">
+    <h2>Đăng nhập Admin</h2>
+    <div class="field"><label>Email</label><input id="email" type="email"></div>
+    <div class="field" style="margin-top:10px"><label>Mật khẩu</label><input id="password" type="password"></div>
+    <button class="btn" style="margin-top:14px;width:100%" id="loginBtn">Đăng nhập</button>
+  </div>
+</div>
+
+<div id="appBox" class="container" style="display:none">
+
+  <div class="stats">
+    <div class="stat total"><div class="num" id="statTotal">0</div><div class="lbl">Tổng key</div></div>
+    <div class="stat active"><div class="num" id="statActive">0</div><div class="lbl">Đang hoạt động</div></div>
+    <div class="stat expired"><div class="num" id="statExpired">0</div><div class="lbl">Hết hạn</div></div>
+    <div class="stat banned"><div class="num" id="statBanned">0</div><div class="lbl">Bị ban</div></div>
+    <div class="stat devices"><div class="num" id="statDevices">0</div><div class="lbl">Thiết bị online</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Tạo Key Mới</h2>
+    <div class="form-row">
+      <div class="field"><label>Thời hạn</label>
+        <select id="durationSel">
+          <option value="hours:1">1 giờ</option>
+          <option value="hours:12">12 giờ</option>
+          <option value="days:1">1 ngày</option>
+          <option value="days:3">3 ngày</option>
+          <option value="days:7">7 ngày</option>
+          <option value="days:15">15 ngày</option>
+          <option value="days:30" selected>30 ngày</option>
+          <option value="days:90">90 ngày</option>
+          <option value="days:365">365 ngày</option>
+          <option value="forever:0">Vĩnh viễn</option>
+          <option value="custom:0">Tự nhập số ngày</option>
+        </select>
+      </div>
+      <div class="field" id="customDaysField" style="display:none">
+        <label>Số ngày</label><input id="customDays" type="number" min="1" style="width:100px">
+      </div>
+      <div class="field"><label>Max devices</label>
+        <select id="maxDevicesSel">
+          <option value="1">1</option><option value="2">2</option><option value="5">5</option>
+          <option value="10">10</option><option value="20">20</option><option value="50">50</option>
+        </select>
+      </div>
+      <div class="field" style="flex:1;min-width:180px"><label>Ghi chú</label><input id="notes" placeholder="Tuỳ chọn"></div>
+      <button class="btn" id="createKeyBtn">+ Tạo Key</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Danh sách Key</h2>
+    <div class="filters">
+      <input id="searchInput" placeholder="Tìm theo mã key...">
+      <select id="filterStatus">
+        <option value="">Tất cả trạng thái</option>
+        <option value="active">Đang hoạt động</option>
+        <option value="inactive">Chưa kích hoạt</option>
+        <option value="expired">Hết hạn</option>
+        <option value="banned">Bị ban</option>
+      </select>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>Key</th><th>Trạng thái</th><th>Thiết bị</th><th>Hết hạn</th><th>Ghi chú</th><th>Hành động</th>
+        </tr></thead>
+        <tbody id="keysTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Nhật ký hoạt động</h2>
+    <div style="overflow-x:auto;max-height:300px;overflow-y:auto">
+      <table>
+        <thead><tr><th>Thời gian</th><th>Hành động</th><th>Key</th><th>Chi tiết</th></tr></thead>
+        <tbody id="logsTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  getFirestore, collection, query, orderBy, limit, onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {
+  getFunctions, httpsCallable
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
+
+// === ĐIỀN CONFIG FIREBASE CỦA BẠN TẠI ĐÂY ===
+const firebaseConfig = {
+  apiKey: "AIzaSyA7yoblQtGVhOo_qrhDmP6SJtvl74giakM",
+  authDomain: "zweak-key-f2fdd.firebaseapp.com",
+  projectId: "zweak-key-f2fdd",
+  storageBucket: "zweak-key-f2fdd.firebasestorage.app",
+  messagingSenderId: "1030176584162",
+  appId: "1:1030176584162:web:704f5909c016ddd0c009bb",
+  measurementId: "G-FQC2M73M4D"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const functions = getFunctions(app);
+
+const callCreateKey = httpsCallable(functions, "createKey");
+const callBanKey = httpsCallable(functions, "banKey");
+const callUnbanKey = httpsCallable(functions, "unbanKey");
+const callDeleteKey = httpsCallable(functions, "deleteKey");
+const callResetDevice = httpsCallable(functions, "resetDevice");
+const callExtendKey = httpsCallable(functions, "extendKey");
+const callEditMaxDevices = httpsCallable(functions, "editMaxDevices");
+
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.style.display="block";
+  setTimeout(()=>t.style.display="none",2500);
+}
+
+// ===== AUTH =====
+document.getElementById("loginBtn").onclick = async ()=>{
+  try{
+    await signInWithEmailAndPassword(auth, document.getElementById("email").value, document.getElementById("password").value);
+  }catch(e){ toast("Đăng nhập lỗi: "+e.message); }
+};
+document.getElementById("logoutBtn").onclick = ()=> signOut(auth);
+
+onAuthStateChanged(auth, (user)=>{
+  document.getElementById("loginBox").style.display = user ? "none" : "block";
+  document.getElementById("appBox").style.display = user ? "block" : "none";
+  if(user){ listenKeys(); listenLogs(); }
+});
+
+// ===== THEME =====
+let dark = true;
+document.getElementById("themeBtn").onclick = ()=>{
+  dark = !dark;
+  document.documentElement.style.filter = dark ? "" : "invert(1) hue-rotate(180deg)";
+};
+
+// ===== DURATION SELECT =====
+document.getElementById("durationSel").onchange = (e)=>{
+  document.getElementById("customDaysField").style.display = e.target.value === "custom:0" ? "flex" : "none";
+};
+
+function getDuration(){
+  const v = document.getElementById("durationSel").value;
+  const [type, val] = v.split(":");
+  if(type === "custom"){
+    return { type:"days", value: parseInt(document.getElementById("customDays").value || "1") };
+  }
+  if(type === "forever") return { type:"forever" };
+  return { type, value: parseInt(val) };
+}
+
+// ===== CREATE KEY =====
+document.getElementById("createKeyBtn").onclick = async ()=>{
+  try{
+    const r = await callCreateKey({
+      duration: getDuration(),
+      maxDevices: parseInt(document.getElementById("maxDevicesSel").value),
+      notes: document.getElementById("notes").value
+    });
+    toast("Đã tạo key: " + r.data.key);
+    document.getElementById("notes").value = "";
+  }catch(e){ toast("Lỗi: " + e.message); }
+};
+
+// ===== LISTEN KEYS REALTIME =====
+let allKeys = [];
+function listenKeys(){
+  const q = query(collection(db, "keys"), orderBy("createdAt", "desc"), limit(500));
+  onSnapshot(q, (snap)=>{
+    allKeys = snap.docs.map(d => d.data());
+    renderStats();
+    renderTable();
+  });
+}
+
+function renderStats(){
+  document.getElementById("statTotal").textContent = allKeys.length;
+  document.getElementById("statActive").textContent = allKeys.filter(k=>k.status==="active").length;
+  document.getElementById("statExpired").textContent = allKeys.filter(k=>k.status==="expired").length;
+  document.getElementById("statBanned").textContent = allKeys.filter(k=>k.status==="banned").length;
+  document.getElementById("statDevices").textContent = allKeys.reduce((s,k)=>s+(k.currentDevices||0),0);
+}
+
+function fmtTime(ts){
+  if(!ts) return "—";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleString("vi-VN");
+}
+
+function renderTable(){
+  const search = document.getElementById("searchInput").value.toLowerCase();
+  const filter = document.getElementById("filterStatus").value;
+  const tbody = document.getElementById("keysTbody");
+  tbody.innerHTML = "";
+  allKeys
+    .filter(k => k.key.toLowerCase().includes(search))
+    .filter(k => !filter || k.status === filter)
+    .forEach(k=>{
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="key-code" onclick="navigator.clipboard.writeText('${k.key}')">${k.key}</td>
+        <td><span class="badge ${k.status}">${k.status}</span></td>
+        <td>${k.currentDevices||0}/${k.maxDevices}</td>
+        <td>${k.expireAt ? fmtTime(k.expireAt) : (k.status==='inactive' ? 'Chưa kích hoạt' : 'Vĩnh viễn')}</td>
+        <td>${k.notes||""}</td>
+        <td class="actions">
+          <button class="btn-mini btn-ghost" data-act="extend" data-key="${k.key}">Gia hạn</button>
+          <button class="btn-mini btn-ghost" data-act="reset" data-key="${k.key}">Reset TB</button>
+          <button class="btn-mini btn-ghost" data-act="maxdev" data-key="${k.key}">Sửa max</button>
+          ${k.status==="banned"
+            ? `<button class="btn-mini" style="background:var(--green);color:#04060c" data-act="unban" data-key="${k.key}">Unban</button>`
+            : `<button class="btn-mini btn-danger" data-act="ban" data-key="${k.key}">Ban</button>`}
+          <button class="btn-mini btn-danger" data-act="delete" data-key="${k.key}">Xoá</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+}
+
+document.getElementById("searchInput").oninput = renderTable;
+document.getElementById("filterStatus").onchange = renderTable;
+
+document.getElementById("keysTbody").addEventListener("click", async (e)=>{
+  const btn = e.target.closest("button");
+  if(!btn) return;
+  const key = btn.dataset.key, act = btn.dataset.act;
+  try{
+    if(act === "ban"){
+      const reason = prompt("Lý do ban:", "Vi phạm điều khoản") || "Bị khóa bởi admin";
+      await callBanKey({ key, reason });
+    }
+    if(act === "unban") await callUnbanKey({ key });
+    if(act === "delete"){
+      if(confirm(`Xoá key ${key}?`)) await callDeleteKey({ key });
+    }
+    if(act === "reset"){
+      if(confirm(`Reset thiết bị cho key ${key}?`)) await callResetDevice({ key });
+    }
+    if(act === "maxdev"){
+      const md = parseInt(prompt("Max devices mới:", "1"));
+      if(md) await callEditMaxDevices({ key, maxDevices: md });
+    }
+    if(act === "extend"){
+      const days = parseInt(prompt("Gia hạn thêm bao nhiêu ngày:", "30"));
+      if(days) await callExtendKey({ key, duration: { type:"days", value: days } });
+    }
+    toast("Thành công");
+  }catch(err){ toast("Lỗi: " + err.message); }
+});
+
+// ===== LOGS REALTIME =====
+function listenLogs(){
+  const q = query(collection(db, "logs"), orderBy("time", "desc"), limit(100));
+  onSnapshot(q, (snap)=>{
+    const tbody = document.getElementById("logsTbody");
+    tbody.innerHTML = "";
+    snap.docs.forEach(d=>{
+      const l = d.data();
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${fmtTime(l.time)}</td><td>${l.action}</td><td class="key-code">${l.key||""}</td>
+        <td>${l.deviceId||l.by||l.reason||""}</td>`;
+      tbody.appendChild(tr);
+    });
+  });
+}
+</script>
+</body>
+</html>

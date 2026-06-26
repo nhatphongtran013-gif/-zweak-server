@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Keys: chỉ đọc nếu đã auth, không cho ghi
+    match /keys/{keyId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    // Logs: chỉ đọc admin
+    match /logs/{logId} {
+      allow read: if request.auth != null && request.auth.token.role == 'admin';
+      allow write: if false;
+    }
+    // Rate limits: không ai được đọc/ghi từ client
+    match /rate_limits/{doc} {
+      allow read, write: if false;
+    }
+    // Mặc định chặn tất cả
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
